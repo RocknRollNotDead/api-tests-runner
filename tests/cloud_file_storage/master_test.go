@@ -38,4 +38,6 @@ func TestMaster(t *testing.T) {
 	t.Run("sign-in", signInGroup)
 	t.Run("me", meGroup)
 	t.Run("sign-out", signOutGroup)
+	t.Run("unauth", unauthGroup)
+	t.Run("directory", directoryGroup)
 }
