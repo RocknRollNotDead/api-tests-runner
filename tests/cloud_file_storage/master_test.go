@@ -42,4 +42,6 @@ func TestMaster(t *testing.T) {
 	t.Run("directory", directoryGroup)
 	t.Run("resource", resourceGroup)
 	t.Run("upload", uploadGroup)
+	t.Run("download", downloadGroup)
+	t.Run("delete", deleteGroup)
 }
