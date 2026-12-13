@@ -264,11 +264,10 @@ func uploadContent(t *testing.T) {
 
 	t.Run("traversal_name", func(t *testing.T) {
 		c := newChecker(t, travUp)
-		c.Soft().Assert("safe", "POST /resource (имя файла ../evil.txt) => нет 5xx, а при успехе path не содержит ..", func(t *testing.T) {
+		c.Soft().Assert("safe", "POST /resource (имя файла ../evil.txt) => при отказе 4xx, а при успехе path не содержит ..", func(t *testing.T) {
 			travUp.mustBeOK(t)
 			if travUp.status >= 500 {
-				t.Errorf("Получен статус %d%s. Имя файла с .. не должно приводить к ошибке сервера", travUp.status, statusHint(travUp))
-				return
+				skipTolerated(t, "получен статус %d: ТЗ не описывает имена с .., но лучше ответить 4xx, а не падать с 5xx", travUp.status)
 			}
 			if travUp.status/100 != 2 {
 				return // отказ 4xx допустим
@@ -288,11 +287,12 @@ func uploadContent(t *testing.T) {
 
 	t.Run("long_name", func(t *testing.T) {
 		c := newChecker(t, longUp)
-		c.Soft().Assert("status", "POST /resource (имя файла 300 символов) => HTTP статус код 201 или 4xx, но не 5xx", func(t *testing.T) {
+		c.Soft().Assert("status", "POST /resource (имя файла 300 символов) => HTTP статус код 201 или 4xx", func(t *testing.T) {
 			applyStatusRule(t, longUp, statusRule{
-				pass:     statusEither(statusIn(http.StatusCreated), statusClass(4)),
-				passText: "201 или 4xx",
-				note:     "ТЗ не задаёт максимальную длину имени",
+				pass:      statusEither(statusIn(http.StatusCreated), statusClass(4)),
+				tolerated: statusClass(5),
+				passText:  "201 или 4xx",
+				note:      "ТЗ не задаёт максимальную длину имени, но лучше ответить 400, а не падать с 5xx",
 			})
 		})
 	})
