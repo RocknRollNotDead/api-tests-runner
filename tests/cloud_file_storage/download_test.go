@@ -30,7 +30,8 @@ func readZip(body []byte) (*zipContent, error) {
 	zc := &zipContent{files: map[string][]byte{}}
 	for _, f := range zr.File {
 		zc.names = append(zc.names, f.Name)
-		if strings.HasSuffix(f.Name, "/") {
+		// Записи-папки и запись с пустым именем (так приложение отдаёт саму папку) файлами не считаем.
+		if f.Name == "" || strings.HasSuffix(f.Name, "/") {
 			continue
 		}
 		rc, err := f.Open()
