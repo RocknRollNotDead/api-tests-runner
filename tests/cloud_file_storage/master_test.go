@@ -45,4 +45,6 @@ func TestMaster(t *testing.T) {
 	t.Run("download", downloadGroup)
 	t.Run("delete", deleteGroup)
 	t.Run("move", moveGroup)
+	t.Run("search", searchGroup)
+	t.Run("frontend", frontendGroup)
 }
