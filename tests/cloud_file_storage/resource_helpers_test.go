@@ -149,7 +149,9 @@ func samePath(got, want string) bool {
 
 // groupFolder возвращает путь уникальной папки группы в корне пользователя: "t_<группа>_<случайная строка>/".
 func groupFolder(group string) string {
-	return "t_" + group + "_" + randomString(lowerAlnum, 6) + "/"
+	path := "t_" + group + "_" + randomString(lowerAlnum, 6) + "/"
+	trackFolder(path) // запоминаем папку, чтобы удалить её в конце прогона
+	return path
 }
 
 // pathQ собирает параметры запроса из одной пары.

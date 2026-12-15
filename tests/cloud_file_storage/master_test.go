@@ -46,5 +46,9 @@ func TestMaster(t *testing.T) {
 	t.Run("delete", deleteGroup)
 	t.Run("move", moveGroup)
 	t.Run("search", searchGroup)
+	t.Run("isolation", isolationGroup)
 	t.Run("frontend", frontendGroup)
+	t.Run("leak", leakGroup) // всегда после остальных групп: проверяет ответы всего прогона
+
+	cleanupTestData()
 }
