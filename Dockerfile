@@ -14,6 +14,7 @@ ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
 RUN go generate ./...
 RUN go build -o bin/test-runner ./cmd
 RUN go test -o bin/currencyexchange.test -c ./tests/currency_exchange
+RUN go test -o bin/cloudfilestorage.test -c ./tests/cloud_file_storage
 
 FROM golang:1.26
 
@@ -21,6 +22,7 @@ WORKDIR /app
 
 COPY --from=builder app/bin/test-runner .
 COPY --from=builder app/bin/currencyexchange.test .
+COPY --from=builder app/bin/cloudfilestorage.test .
 COPY migrations ./migrations
 
 EXPOSE 8080

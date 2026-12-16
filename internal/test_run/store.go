@@ -21,6 +21,30 @@ func NewStore(connPool *pgxpool.Pool) *Store {
 }
 
 func (s *Store) Create(ctx context.Context, input CreateInput) (TestRun, error) {
+
+	//	var dbInfo struct {
+	//		Database string
+	//		User     string
+	//		Schema   string
+	//	}
+	//
+	//	err := s.db.QueryRow(ctx, `
+	//    SELECT
+	//        current_database(),
+	//        current_user,
+	//        current_schema()
+	//`).Scan(
+	//		&dbInfo.Database,
+	//		&dbInfo.User,
+	//		&dbInfo.Schema,
+	//	)
+	//
+	//	if err != nil {
+	//		return TestRun{}, fmt.Errorf("database diagnostics: %w", err)
+	//	}
+	//
+	//	fmt.Printf("DATABASE DIAGNOSTICS: %+v\n", dbInfo)
+
 	id := uuid.New()
 	createdAt := time.Now().Unix()
 	status := StatusPending
