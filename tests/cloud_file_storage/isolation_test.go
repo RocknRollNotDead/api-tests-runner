@@ -56,7 +56,11 @@ func isolationGroup(t *testing.T) {
 	aSameData := []byte("content of A")
 	bSameData := []byte("content of B, different")
 
+	// Папка, которую создаёт только A и в которую B ничего не загружает: по ней проверяем корень B.
+	aOnlyFolder := groupFolder("isoa")
+
 	// --- Подготовка: у пользователя A есть файл и папка с файлом ---
+	clientA.mkdir(aOnlyFolder)
 	clientA.mkdir(base)
 	clientA.upload(base, []uploadFile{
 		{name: secretName, content: secretData},
@@ -205,13 +209,13 @@ func isolationGroup(t *testing.T) {
 
 	t.Run("root_listing", func(t *testing.T) {
 		c := newChecker(t, bRoot)
-		c.Soft().Assert("status", "GET /directory (пользователь B, пустой path) => в корне B нет ресурсов пользователя A", func(t *testing.T) {
+		c.Soft().Assert("status", "GET /directory (пользователь B, пустой path) => в корне B нет папки, созданной только пользователем A", func(t *testing.T) {
 			bRoot.mustBeOK(t)
 			if bRoot.status == http.StatusBadRequest {
 				skipAlternative(t, "листинг корня с пустым path отвечает 400: ТЗ такой запрос не описывает")
 			}
 			list := mustResourceList(t, bRoot)
-			if _, found := findByName(list, strings.TrimSuffix(base, "/")); found {
+			if _, found := findByName(list, strings.TrimSuffix(aOnlyFolder, "/")); found {
 				t.Errorf("В корне пользователя B есть папка пользователя A. Имена: %s", namesOf(list))
 			}
 		})
