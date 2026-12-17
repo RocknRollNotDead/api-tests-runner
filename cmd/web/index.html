@@ -269,7 +269,7 @@
       <div class="form-row">
         <div class="form-group" style="flex: 2;">
           <label>Base API URL</label>
-          <input type="text" id="apiBaseUrl" value="http://localhost:8080/api/api-tests-runner">
+          <input type="text" id="apiBaseUrl" value="/api/api-tests-runner">
         </div>
         <div class="form-group" style="flex: 1;">
           <label>Bearer Token</label>
@@ -279,7 +279,7 @@
       <div class="form-row">
         <div class="form-group" style="flex: 2;">
           <label>Test Run ID (UUID)</label>
-          <input type="text" id="runIdInput" value="25d7768b-26d9-46a2-99cf-4f6710a725c5">
+          <input type="text" id="runIdInput" value="">
         </div>
         <button onclick="fetchTestRun()">Загрузить отчёт</button>
         <button class="secondary" onclick="togglePolling()" id="pollBtn">Автообновление: ВЫКЛ</button>
@@ -291,7 +291,7 @@
       <div class="form-row">
         <div class="form-group" style="flex: 2;">
           <label>Deploy Base URL</label>
-          <input type="text" id="deployUrlInput" value="http://192.168.0.110:8081" placeholder="http://...">
+          <input type="text" id="deployUrlInput" value="" placeholder="http://...">
         </div>
         <div class="form-group" style="flex: 1;">
           <label>Project Name</label>
