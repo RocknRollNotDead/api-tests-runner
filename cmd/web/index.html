@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Tests Runner Dashboard</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #273548;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --passed-bg: rgba(34, 197, 94, 0.15);
+    --passed-text: #4ade80;
+    --failed-bg: rgba(239, 68, 68, 0.15);
+    --failed-text: #f87171;
+    --skipped-bg: rgba(234, 179, 8, 0.15);
+    --skipped-text: #facc15;
+    --strict-bg: rgba(168, 85, 247, 0.18);
+    --strict-text: #c084fc;
+    --soft-bg: rgba(56, 189, 248, 0.15);
+    --soft-text: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .panel-title { font-size: 0.95rem; font-weight: 600; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .form-group { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
+  label { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; }
+  input, select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+  button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    align-self: flex-end;
+    height: 36px;
+  }
+  button:hover { background: var(--primary-hover); }
+  button.secondary { background: #334155; }
+  button.secondary:hover { background: #475569; }
+  button.success { background: #16a34a; }
+  button.success:hover { background: #15803d; }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 18px;
+    min-width: 120px;
+    flex: 1;
+  }
+  .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+  .stat-value { font-size: 1.5rem; font-weight: 700; margin-top: 2px; }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    height: auto;
+  }
+  .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  .sort-search-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sort-search-box select, .sort-search-box input { height: 36px; }
+
+  .test-list { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Иерархические группы: каждый уровень вложенности — отдельный .test-group */
+  .test-group {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.35);
+  }
+  .test-group + .test-group { margin-top: 10px; }
+  .test-group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--surface);
+  }
+  .test-group-header:hover { background: var(--surface-hover); }
+  .test-group-title { flex: 1; min-width: 0; font-weight: 700; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .test-group-meta { color: var(--text-muted); font-size: .82rem; white-space: nowrap; }
+  .test-group-arrow { color: var(--text-muted); transition: transform .15s ease; display: inline-block; }
+  .test-group.open > .test-group-header .test-group-arrow { transform: rotate(90deg); }
+  .test-group-items { display: none; padding: 8px; gap: 8px; flex-direction: column; }
+  .test-group.open > .test-group-items { display: flex; }
+
+  .test-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .test-item.status-FAILED { border-left: 4px solid #ef4444; }
+  .test-item.status-PASSED { border-left: 4px solid #22c55e; }
+  .test-item.status-SKIPPED { border-left: 4px solid #eab308; }
+
+  .test-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .test-header:hover { background: var(--surface-hover); }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge-PASSED { background: var(--passed-bg); color: var(--passed-text); }
+  .badge-FAILED { background: var(--failed-bg); color: var(--failed-text); }
+  .badge-SKIPPED { background: var(--skipped-bg); color: var(--skipped-text); }
+  .badge-STRICT { background: var(--strict-bg); color: var(--strict-text); }
+  .badge-SOFT { background: var(--soft-bg); color: var(--soft-text); }
+
+  .test-info { flex: 1; min-width: 0; }
+  .test-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; font-weight: 600; color: #e2e8f0; }
+  .test-desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+  .test-meta { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; text-align: right; }
+
+  .test-details {
+    display: none;
+    padding: 14px 16px;
+    background: #0b1120;
+    border-top: 1px solid var(--border);
+  }
+  .test-item.open .test-details { display: block; }
+  .output-box {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+  }
+  .output-box.info {
+    background: rgba(234, 179, 8, 0.12);
+    border-color: rgba(234, 179, 8, 0.35);
+    color: #fde047;
+  }
+  .http-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .http-grid { grid-template-columns: 1fr; } }
+  .http-block-title { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 360px;
+    color: #cbd5e1;
+  }
+  .toast {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 0.9rem;
+    display: none;
+  }
+  .toast.error { display: block; background: var(--failed-bg); color: var(--failed-text); border: 1px solid #ef4444; }
+  .toast.ok { display: block; background: var(--passed-bg); color: var(--passed-text); border: 1px solid #22c55e; }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--primary); }
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 700px;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;"><h1 style="margin-bottom:0;">API Tests Runner — Просмотр и запуск тестов</h1><button class="secondary" onclick="openJsonModal()">Вставить JSON вручную</button></div>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">1. Подключение и загрузка отчёта (GET)</div>
+      <div class="form-row">
+        <div class="form-group" style="flex: 2;">
+          <label>Base API URL</label>
+          <input type="text" id="apiBaseUrl" value="http://localhost:8080/api/api-tests-runner">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label>Bearer Token</label>
+          <input type="text" id="apiToken" value="11111">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex: 2;">
+          <label>Test Run ID (UUID)</label>
+          <input type="text" id="runIdInput" value="25d7768b-26d9-46a2-99cf-4f6710a725c5">
+        </div>
+        <button onclick="fetchTestRun()">Загрузить отчёт</button>
+        <button class="secondary" onclick="togglePolling()" id="pollBtn">Автообновление: ВЫКЛ</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">2. Запуск нового прогона (POST /tests)</div>
+      <div class="form-row">
+        <div class="form-group" style="flex: 2;">
+          <label>Deploy Base URL</label>
+          <input type="text" id="deployUrlInput" value="http://192.168.0.110:8081" placeholder="http://...">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label>Project Name</label>
+          <select id="projectNameInput">
+            <option value="CLOUD_FILE_STORAGE" selected>CLOUD_FILE_STORAGE</option>
+            <option value="CURRENCY_EXCHANGE">CURRENCY_EXCHANGE</option>
+            <option value="TENNIS_SCOREBOARD">TENNIS_SCOREBOARD</option>
+          </select>
+        </div>
+        <button class="success" onclick="startNewRun()">Запустить тесты</button>
+      </div>
+      <div style="font-size: 0.78rem; color: var(--text-muted);">
+        После запуска ID нового прогона автоматически подставится в форму слева и включится отслеживание статуса.
+      </div>
+    </div>
+  </div>
+
+  <div class="stats" id="statsBar">
+    <div class="stat-card"><div class="stat-label">Статус</div><div class="stat-value" id="statStatus">—</div></div>
+    <div class="stat-card"><div class="stat-label">Всего</div><div class="stat-value" id="statTotal">0</div></div>
+    <div class="stat-card"><div class="stat-label">Passed</div><div class="stat-value" style="color: var(--passed-text)" id="statPassed">0</div></div>
+    <div class="stat-card"><div class="stat-label">Failed</div><div class="stat-value" style="color: var(--failed-text)" id="statFailed">0</div></div>
+    <div class="stat-card"><div class="stat-label">Skipped</div><div class="stat-value" style="color: var(--skipped-text)" id="statSkipped">0</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="controls-bar">
+      <div class="filter-pills">
+        <button class="pill active" data-filter="ALL" onclick="setFilter('ALL', this)">Все (<span id="cntAll">0</span>)</button>
+        <button class="pill" data-filter="FAILED" onclick="setFilter('FAILED', this)">Failed (<span id="cntFailed">0</span>)</button>
+        <button class="pill" data-filter="PASSED" onclick="setFilter('PASSED', this)">Passed (<span id="cntPassed">0</span>)</button>
+        <button class="pill" data-filter="SKIPPED" onclick="setFilter('SKIPPED', this)">Skipped (<span id="cntSkipped">0</span>)</button>
+        <button class="pill" data-filter="STRICT" onclick="setFilter('STRICT', this)">Только STRICT [С]</button>
+      </div>
+
+      <div class="sort-search-box">
+        <select id="sortSelect" onchange="renderTests()" title="Сортировка тестов">
+          <option value="default">Сортировка: По умолчанию (как в отчёте)</option>
+          <option value="status_failed_first">Статус: Сначала FAILED → SKIPPED → PASSED</option>
+          <option value="status_passed_first">Статус: Сначала PASSED → SKIPPED → FAILED</option>
+          <option value="name_asc">Имя теста: А → Я (A–Z)</option>
+          <option value="name_desc">Имя теста: Я → А (Z–A)</option>
+          <option value="kind_strict_first">Тип проверки: Сначала STRICT [С] → SOFT [М]</option>
+          <option value="elapsed_desc">Время выполнения: Долгие сначала</option>
+          <option value="elapsed_asc">Время выполнения: Быстрые сначала</option>
+          <option value="time_asc">Порядок запуска: По времени (старые → новые)</option>
+          <option value="time_desc">Порядок запуска: По времени (новые → старые)</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="Поиск по имени, описанию или ошибке..." oninput="renderTests()" style="min-width: 250px;">
+        <button class="secondary" onclick="expandAll(true)">Развернуть все</button>
+        <button class="secondary" onclick="expandAll(false)">Свернуть все</button>
+      </div>
+    </div>
+
+    <div class="test-list" id="testList">
+      <div style="color: var(--text-muted); text-align: center; padding: 30px;">
+        Нажмите «Загрузить отчёт», чтобы получить данные с сервера.
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  <!-- Модальное окно для ручной вставки JSON -->
+  <div class="modal-backdrop" id="jsonModal">
+    <div class="modal">
+      <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span>Вставить JSON ответа TestRun</span>
+        <button class="secondary" onclick="closeJsonModal()" style="padding:4px 10px;">✕</button>
+      </div>
+      <div class="form-group">
+        <textarea id="manualJsonInput" rows="12" placeholder='Вставьте сюда JSON объект с полями "id", "status", "report"...'></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="secondary" onclick="closeJsonModal()">Отмена</button>
+        <button onclick="loadManualJson()">Отобразить</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let currentReport = [];
+  let currentFilter = 'ALL';
+  let pollTimer = null;
+
+  function showToast(msg, type = 'ok') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast ' + type;
+  }
+
+  function clearToast() {
+    const el = document.getElementById('toast');
+    el.className = 'toast';
+  }
+
+  function getHeaders() {
+    const token = document.getElementById('apiToken').value.trim();
+    return {
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    };
+  }
+
+  function getBaseUrl() {
+    return document.getElementById('apiBaseUrl').value.trim().replace(/\/+$/, '');
+  }
+
+  async function fetchTestRun() {
+    const id = document.getElementById('runIdInput').value.trim();
+    if (!id) {
+      showToast('Укажите UUID запуска тестов', 'error');
+      return;
+    }
+    try {
+      const resp = await fetch(`${getBaseUrl()}/tests/${encodeURIComponent(id)}`, {
+        method: 'GET',
+        headers: getHeaders()
+      });
+      if (!resp.ok) {
+        const txt = await resp.text();
+        throw new Error(`HTTP ${resp.status}: ${txt || resp.statusText}`);
+      }
+      const data = await resp.json();
+      clearToast();
+      updateDashboard(data);
+
+      if (data.status === 'COMPLETED' || data.status === 'FAILED' || data.status === 'ERROR') {
+        if (pollTimer) togglePolling(false);
+      }
+    } catch (err) {
+      showToast('Ошибка загрузки: ' + err.message, 'error');
+    }
+  }
+
+  async function startNewRun() {
+    const deployUrl = document.getElementById('deployUrlInput').value.trim();
+    const projectName = document.getElementById('projectNameInput').value;
+    if (!deployUrl) {
+      showToast('Укажите Deploy Base URL', 'error');
+      return;
+    }
+    try {
+      const resp = await fetch(`${getBaseUrl()}/tests`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify({
+          deploy_base_url: deployUrl,
+          project_name: projectName
+        })
+      });
+      if (!resp.ok) {
+        const txt = await resp.text();
+        throw new Error(`HTTP ${resp.status}: ${txt || resp.statusText}`);
+      }
+      const data = await resp.json();
+      document.getElementById('runIdInput').value = data.id;
+      showToast(`Прогон запущен! ID: ${data.id}`, 'ok');
+      updateDashboard(data);
+      if (!pollTimer) togglePolling(true);
+    } catch (err) {
+      showToast('Ошибка запуска тестов: ' + err.message, 'error');
+    }
+  }
+
+  function togglePolling(forceState) {
+    const btn = document.getElementById('pollBtn');
+    const enable = typeof forceState === 'boolean' ? forceState : !pollTimer;
+    if (enable) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(fetchTestRun, 2500);
+      btn.textContent = 'Автообновление: ВКЛ (2.5с)';
+      btn.style.background = '#2563eb';
+    } else {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      btn.textContent = 'Автообновление: ВЫКЛ';
+      btn.style.background = '';
+    }
+  }
+
+  function updateDashboard(data) {
+    document.getElementById('statStatus').textContent = data.status || '—';
+    document.getElementById('statTotal').textContent = data.total ?? 0;
+    document.getElementById('statPassed').textContent = data.passed ?? 0;
+    document.getElementById('statFailed').textContent = data.failed ?? 0;
+    document.getElementById('statSkipped').textContent = data.skipped ?? 0;
+
+    if (data.deploy_base_url) {
+      document.getElementById('deployUrlInput').value = data.deploy_base_url;
+    }
+    if (data.project_name) {
+      const sel = document.getElementById('projectNameInput');
+      if ([...sel.options].some(o => o.value === data.project_name)) {
+        sel.value = data.project_name;
+      }
+    }
+
+    currentReport = (data.report || []).map((item, idx) => ({ ...item, _origIdx: idx }));
+
+    document.getElementById('cntAll').textContent = currentReport.length;
+    document.getElementById('cntFailed').textContent = currentReport.filter(t => t.status === 'FAILED').length;
+    document.getElementById('cntPassed').textContent = currentReport.filter(t => t.status === 'PASSED').length;
+    document.getElementById('cntSkipped').textContent = currentReport.filter(t => t.status === 'SKIPPED').length;
+
+    renderTests();
+  }
+
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderTests();
+  }
+
+  function sortItems(items, sortMode) {
+    const statusWeightFailedFirst = { FAILED: 0, SKIPPED: 1, PASSED: 2 };
+    const statusWeightPassedFirst = { PASSED: 0, SKIPPED: 1, FAILED: 2 };
+    const kindWeight = { STRICT: 0, SOFT: 1 };
+
+    return [...items].sort((a, b) => {
+      switch (sortMode) {
+        case 'status_failed_first': {
+          const wa = statusWeightFailedFirst[a.status] ?? 9;
+          const wb = statusWeightFailedFirst[b.status] ?? 9;
+          return wa !== wb ? wa - wb : a._origIdx - b._origIdx;
+        }
+        case 'status_passed_first': {
+          const wa = statusWeightPassedFirst[a.status] ?? 9;
+          const wb = statusWeightPassedFirst[b.status] ?? 9;
+          return wa !== wb ? wa - wb : a._origIdx - b._origIdx;
+        }
+        case 'name_asc':
+          return (a.name || '').localeCompare(b.name || '');
+        case 'name_desc':
+          return (b.name || '').localeCompare(a.name || '');
+        case 'kind_strict_first': {
+          const ka = kindWeight[a.kind] ?? 9;
+          const kb = kindWeight[b.kind] ?? 9;
+          return ka !== kb ? ka - kb : a._origIdx - b._origIdx;
+        }
+        case 'elapsed_desc':
+          return (b.elapsed ?? 0) - (a.elapsed ?? 0);
+        case 'elapsed_asc':
+          return (a.elapsed ?? 0) - (b.elapsed ?? 0);
+        case 'time_asc':
+          return (a.time ?? 0) - (b.time ?? 0) || a._origIdx - b._origIdx;
+        case 'time_desc':
+          return (b.time ?? 0) - (a.time ?? 0) || b._origIdx - a._origIdx;
+        default:
+          return a._origIdx - b._origIdx;
+      }
+    });
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* === Построение иерархического дерева по всем сегментам имени === */
+  function buildTree(items) {
+    const root = { children: new Map(), tests: [] };
+    items.forEach(t => {
+      const parts = String(t.name || 'Без имени').split('/').filter(Boolean);
+      if (parts.length === 0) parts.push('Без имени');
+      let node = root;
+      // Все сегменты, кроме последнего — группы/подгруппы
+      for (let i = 0; i < parts.length - 1; i++) {
+        const seg = parts[i];
+        if (!node.children.has(seg)) node.children.set(seg, { children: new Map(), tests: [] });
+        node = node.children.get(seg);
+      }
+      // Последний сегмент — сам тест
+      node.tests.push({ ...t, _leafName: parts[parts.length - 1] });
+    });
+    return root;
+  }
+
+  function countTree(node) {
+    let passed = 0, failed = 0, skipped = 0, total = 0;
+    node.tests.forEach(t => {
+      total++;
+      if (t.status === 'FAILED') failed++;
+      else if (t.status === 'PASSED') passed++;
+      else if (t.status === 'SKIPPED') skipped++;
+    });
+    for (const child of node.children.values()) {
+      const c = countTree(child);
+      passed += c.passed; failed += c.failed; skipped += c.skipped; total += c.total;
+    }
+    node._counts = { passed, failed, skipped, total };
+    return node._counts;
+  }
+
+  function renderTest(t) {
+    const isFailed = t.status === 'FAILED';
+    const kindBadge = t.kind ? `<span class="badge badge-${escapeHtml(t.kind)}">${escapeHtml(t.kind)}</span>` : '';
+    const outputHtml = t.output
+      ? `<div class="output-box ${isFailed ? '' : 'info'}">${escapeHtml(t.output)}</div>`
+      : '';
+    const displayName = t._leafName || t.name || 'Без имени';
+
+    return `
+      <div class="test-item status-${escapeHtml(t.status)} ${isFailed ? 'open' : ''}">
+        <div class="test-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="badge badge-${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
+          ${kindBadge}
+          <div class="test-info">
+            <div class="test-name">${escapeHtml(displayName)}</div>
+            <div class="test-desc">${escapeHtml(t.description)}</div>
+          </div>
+          <div class="test-meta">
+            ${t.elapsed !== undefined ? t.elapsed + ' мс' : ''}
+          </div>
+        </div>
+        <div class="test-details">
+          ${outputHtml}
+          <div class="http-grid">
+            <div>
+              <div class="http-block-title">REQUEST</div>
+              <pre>${escapeHtml(t.request || '(пусто)')}</pre>
+            </div>
+            <div>
+              <div class="http-block-title">RESPONSE</div>
+              <pre>${escapeHtml(t.response || '(пусто)')}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderNode(node, depth = 0) {
+    // Сначала подгруппы (по алфавиту), потом тесты этого уровня
+    const childNames = [...node.children.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const parts = [];
+
+    childNames.forEach(name => {
+      const child = node.children.get(name);
+      const c = child._counts;
+      // Группу раскрываем, если внутри есть ошибки
+      const isOpen = c.failed > 0;
+      parts.push(`
+        <section class="test-group ${isOpen ? 'open' : ''}">
+          <div class="test-group-header" onclick="this.parentElement.classList.toggle('open')">
+            <span class="test-group-arrow">▶</span>
+            <span class="test-group-title">${escapeHtml(name)}</span>
+            <span class="test-group-meta">${c.total} тестов · ✓ ${c.passed} · ✕ ${c.failed} · ⊘ ${c.skipped}</span>
+          </div>
+          <div class="test-group-items">
+            ${renderNode(child, depth + 1)}
+          </div>
+        </section>
+      `);
+    });
+
+    // Тесты, лежащие непосредственно в этой группе
+    node.tests.forEach(t => parts.push(renderTest(t)));
+
+    return parts.join('');
+  }
+
+  function renderTests() {
+    const container = document.getElementById('testList');
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    const sortMode = document.getElementById('sortSelect').value;
+
+    let filtered = currentReport.filter(t => {
+      if (currentFilter === 'STRICT') {
+        if (t.kind !== 'STRICT') return false;
+      } else if (currentFilter !== 'ALL') {
+        if (t.status !== currentFilter) return false;
+      }
+      if (query) {
+        const hay = `${t.name || ''} ${t.description || ''} ${t.output || ''}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    filtered = sortItems(filtered, sortMode);
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 24px;">Нет тестов, подходящих под выбранные фильтры.</div>';
+      return;
+    }
+
+    const tree = buildTree(filtered);
+    countTree(tree);
+
+    container.innerHTML = renderNode(tree);
+  }
+
+  // Раскрывает/сворачивает ВСЕ уровни групп и детали тестов
+  function expandAll(open) {
+    document.querySelectorAll('.test-group').forEach(el => {
+      if (open) el.classList.add('open');
+      else el.classList.remove('open');
+    });
+    document.querySelectorAll('.test-item').forEach(el => {
+      if (open) el.classList.add('open');
+      else el.classList.remove('open');
+    });
+  }
+
+
+  function openJsonModal() {
+    document.getElementById('jsonModal').classList.add('open');
+    document.getElementById('manualJsonInput').focus();
+  }
+
+  function closeJsonModal() {
+    document.getElementById('jsonModal').classList.remove('open');
+  }
+
+  function loadManualJson() {
+    try {
+      const raw = document.getElementById('manualJsonInput').value.trim();
+      if (!raw) throw new Error('Вставьте JSON');
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Ожидается JSON-объект TestRun');
+      }
+      closeJsonModal();
+      clearToast();
+      currentFilter = 'ALL';
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      const allButton = document.querySelector('.pill[data-filter="ALL"]');
+      if (allButton) allButton.classList.add('active');
+      updateDashboard(parsed);
+      showToast('JSON успешно загружен', 'ok');
+    } catch (err) {
+      showToast('Некорректный JSON: ' + err.message, 'error');
+    }
+  }
+
+  // Закрытие окна по нажатию на затемнённую область или Escape.
+  document.addEventListener('click', (event) => {
+    if (event.target.id === 'jsonModal') closeJsonModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeJsonModal();
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    fetchTestRun();
+  });
+</script>
+</body>
+</html>

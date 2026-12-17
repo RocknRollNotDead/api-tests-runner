@@ -1,6 +1,8 @@
 package main
 
 import (
+	"embed"
+	"io/fs"
 	"net/http"
 	"os"
 
@@ -11,6 +13,9 @@ import (
 )
 
 const Addr = ":8080"
+
+//go:embed web
+var webFS embed.FS
 
 //go:generate go run ../total_counter.go
 func main() {
@@ -24,15 +29,23 @@ func main() {
 
 	handler := testrun.NewHandler(testrun.NewService(testrun.NewStore(connPool), testrun.NewSuiteStore()))
 
-	mux := http.NewServeMux()
+	api := http.NewServeMux()
+	api.HandleFunc("POST /api/api-tests-runner/tests", handler.Create)
+	api.HandleFunc("GET /api/api-tests-runner/tests/{id}", handler.FindByID)
+	api.HandleFunc("GET /api/api-tests-runner/tests", handler.List)
 
-	mux.HandleFunc("POST /api/api-tests-runner/tests", handler.Create)
-	mux.HandleFunc("GET /api/api-tests-runner/tests/{id}", handler.FindByID)
-	mux.HandleFunc("GET /api/api-tests-runner/tests", handler.List)
+	static, err := fs.Sub(webFS, "web")
+	if err != nil {
+		panic(logger.Fatal("Failed to load embedded frontend", "error", err))
+	}
+
+	root := http.NewServeMux()
+	root.Handle("/api/", middleware.Auth(api))         // API под авторизацией
+	root.Handle("/", http.FileServer(http.FS(static))) // фронтенд без неё
 
 	logger.Info("Starting HTTP server", "address", Addr)
 
-	if err := http.ListenAndServe(Addr, middleware.Auth(mux)); err != nil {
+	if err := http.ListenAndServe(Addr, root); err != nil {
 		logger.Error("Failed to start HTTP server", "error", err)
 		os.Exit(1)
 	}
