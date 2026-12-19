@@ -406,12 +406,12 @@ func moveGroup(t *testing.T) {
 
 	t.Run("same_path", func(t *testing.T) {
 		c := newChecker(t, mvSamePath)
-		c.Soft().Assert("status", "POST /resource/move (from равен to) => HTTP статус код 409", func(t *testing.T) {
+		c.Soft().Assert("status", "POST /resource/move (from равен to) => HTTP статус код 400", func(t *testing.T) {
 			applyStatusRule(t, mvSamePath, statusRule{
-				pass:        statusIn(http.StatusConflict),
-				alternative: statusIn(http.StatusOK, http.StatusBadRequest),
-				passText:    "409",
-				note:        "перемещение на самого себя: 200 и 400 тоже допустим",
+				pass:        statusIn(http.StatusBadRequest),
+				alternative: statusIn(http.StatusOK, http.StatusConflict),
+				passText:    "400",
+				note:        "перемещение на самого себя: 409 тоже допустим",
 			})
 		})
 
