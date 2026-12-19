@@ -5,6 +5,18 @@ REST-сервис, который принимает URL деплоя и наз�
 
 ## Локальный запуск
 
+```sh
+git clone -b create-tests-for/cloud-file-storage https://github.com/RocknRollNotDead/api-tests-runner.git
+cd api-tests-runner
+cp .example.env .dev.env
+docker compose up -d --build
+```
+
+Фронтенд будет доступен по http://localhost:8080
+
+
+Альтернативный вариант:
+
 Для локального запуска нужно создать `.dev.env` файл в корне проекта
 
 Пример - `.example.env`
