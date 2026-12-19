@@ -19,7 +19,7 @@ type Config struct {
 
 const RESTAPIKey = "REST_API_KEY"
 
-const PostgresUsername = "POSTGRES_USERNAME"
+const PostgresUsername = "POSTGRES_USER"
 const PostgresPassword = "POSTGRES_PASSWORD"
 const PostgresDB = "POSTGRES_DB"
 const PostgresHost = "POSTGRES_HOST"
