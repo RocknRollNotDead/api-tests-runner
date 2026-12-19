@@ -1,8 +1,8 @@
 package cloudfilestorage_test
 
 // Группа resource: GET /resource?path=... (информация о файле или папке).
-// Число assert'ов: 23 (файл 7, папка 5, файл и папка с одним именем 4, не найден 2,
-// папка не найдена 1, без path 2, пустой path 1, файл как папка 1).
+// Число assert'ов: 22 (файл 7, папка 5, файл и папка с одним именем 4, не найден 2,
+// папка не найдена 1, без path 1, пустой path 1, файл как папка 1).
 
 import (
 	"net/http"
@@ -162,9 +162,6 @@ func resourceGroup(t *testing.T) {
 		c := newChecker(t, missingPath)
 		c.Assert("status_400", "GET /resource без параметра path => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, missingPath, http.StatusBadRequest)
-		})
-		c.Assert("error_body", "GET /resource без параметра path => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, missingPath)
 		})
 	})
 

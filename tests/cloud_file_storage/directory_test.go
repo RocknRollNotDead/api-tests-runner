@@ -1,7 +1,7 @@
 package cloudfilestorage_test
 
 // Группа directory: POST /directory (создание папки) и GET /directory (листинг).
-// Число assert'ов: 39.
+// Число assert'ов: 37. Тела ошибок при отсутствующем path не проверяются: такой запрос не отправить через фронтенд.
 //
 // Все запросы выполняются сразу, по порядку, а проверки идут потом: порядок запросов
 // не зависит от результатов проверок. Все папки создаются в уникальной подпапке группы.
@@ -156,9 +156,6 @@ func directoryGroup(t *testing.T) {
 		c.Assert("status_400", "POST /directory без параметра path => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, createNoPath, http.StatusBadRequest)
 		})
-		c.Assert("error_body", "POST /directory без параметра path => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, createNoPath)
-		})
 	})
 
 	// Путь папки без / на конце: автор допускает и 201, и 404.
@@ -222,9 +219,6 @@ func directoryGroup(t *testing.T) {
 		c := newChecker(t, listNoPath)
 		c.Assert("status_400", "GET /directory без параметра path => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, listNoPath, http.StatusBadRequest)
-		})
-		c.Assert("error_body", "GET /directory без параметра path => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, listNoPath)
 		})
 	})
 

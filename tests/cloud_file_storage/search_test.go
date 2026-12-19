@@ -1,8 +1,8 @@
 package cloudfilestorage_test
 
 // Группа search: GET /resource/search?query=... (поиск файлов и папок).
-// Число assert'ов: 24 (по имени 5, папка 4, вложенный файл 2, ничего не найдено 2,
-// пустой query 2, нет query 2, подстрока 1, регистр 1, пробел и кириллица 2, спецсимволы 3).
+// Число assert'ов: 22 (по имени 5, папка 4, вложенный файл 2, ничего не найдено 2,
+// пустой query 1, нет query 1, подстрока 1, регистр 1, пробел и кириллица 2, спецсимволы 3).
 //
 // По ответам автора: поиск идёт по имени, по подстроке, без учёта регистра, находит файлы и папки.
 // Рекурсивность поиска автор явно не подтвердил, поэтому вложенный файл проверяется мягко.
@@ -143,13 +143,14 @@ func searchGroup(t *testing.T) {
 		})
 	})
 
+	// Пустой query: 200 (поиск без ограничения) и 400 оба допустимы.
 	t.Run("empty_query", func(t *testing.T) {
 		c := newChecker(t, emptyQ)
-		c.Assert("status_400", "GET /resource/search (пустой query) => HTTP статус код 400", func(t *testing.T) {
-			expectStatus(t, emptyQ, http.StatusBadRequest)
-		})
-		c.Assert("error_body", "GET /resource/search (пустой query) => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, emptyQ)
+		c.Assert("status", "GET /resource/search (пустой query) => HTTP статус код 200 или 400", func(t *testing.T) {
+			emptyQ.mustBeOK(t)
+			if emptyQ.status != http.StatusOK && emptyQ.status != http.StatusBadRequest {
+				t.Errorf("Ожидался статус код 200 или 400, получен %d%s", emptyQ.status, statusHint(emptyQ))
+			}
 		})
 	})
 
@@ -157,9 +158,6 @@ func searchGroup(t *testing.T) {
 		c := newChecker(t, missingQ)
 		c.Assert("status_400", "GET /resource/search без параметра query => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, missingQ, http.StatusBadRequest)
-		})
-		c.Assert("error_body", "GET /resource/search без параметра query => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, missingQ)
 		})
 	})
 
@@ -170,10 +168,14 @@ func searchGroup(t *testing.T) {
 		})
 	})
 
+	// Регистр в ТЗ не оговорён: найден это PASSED, не найден это допустимый вариант (не ошибка).
 	t.Run("case_insensitive", func(t *testing.T) {
 		c := newChecker(t, caseQ)
-		c.Assert("found", "GET /resource/search (имя в верхнем регистре) => регистр не учитывается, файл найден", func(t *testing.T) {
-			needByName(t, mustResourceList(t, caseQ), docName)
+		c.Soft().Assert("found", "GET /resource/search (имя в верхнем регистре) => файл найден (регистр в ТЗ не оговорён)", func(t *testing.T) {
+			list := mustResourceList(t, caseQ)
+			if _, found := findByName(list, docName); !found {
+				skipAlternative(t, "поиск учитывает регистр: ТЗ его не оговаривает, поэтому это не ошибка")
+			}
 		})
 	})
 

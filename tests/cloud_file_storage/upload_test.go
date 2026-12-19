@@ -1,12 +1,12 @@
 package cloudfilestorage_test
 
 // Группа upload: POST /resource?path=<папка> (загрузка файлов, multipart/form-data).
-// Здесь первая часть группы (29 assert'ов): одиночная и пакетная загрузка, вложенные папки,
+// Здесь первая часть группы (27 assert'ов): одиночная и пакетная загрузка, вложенные папки,
 // дубликат, частичная загрузка, неверные запросы. Вторая часть (имена, бинарные и большие файлы)
 // лежит в upload_content_test.go и вызывается из uploadGroup.
 //
 // Число assert'ов первой части: одиночная 7, несколько файлов 4, вложенные папки 6, дубликат 3,
-// частичная загрузка 2, нет файла 2, пустое тело 2, неверный Content-Type 1, нет path 1, нет папки 1.
+// частичная загрузка 2, нет файла 1, пустое тело 1, неверный Content-Type 1, нет path 1, нет папки 1.
 
 import (
 	"bytes"
@@ -248,18 +248,12 @@ func uploadBasic(t *testing.T) {
 		c.Assert("status_400", "POST /resource (multipart без файла) => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, noFilePart, http.StatusBadRequest)
 		})
-		c.Assert("error_body", "POST /resource (multipart без файла) => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, noFilePart)
-		})
 	})
 
 	t.Run("empty_body", func(t *testing.T) {
 		c := newChecker(t, emptyBody)
 		c.Assert("status_400", "POST /resource (пустое тело) => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, emptyBody, http.StatusBadRequest)
-		})
-		c.Assert("error_body", "POST /resource (пустое тело) => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, emptyBody)
 		})
 	})
 
@@ -287,10 +281,17 @@ func uploadBasic(t *testing.T) {
 		})
 	})
 
+	// Загрузка в несуществующую папку: ТЗ ошибку 404 для загрузки не описывает (только 400, 401, 409),
+	// поэтому основной вариант 201 (папка создаётся неявно), 404 допустим.
 	t.Run("nonexistent_folder", func(t *testing.T) {
 		c := newChecker(t, ghost)
-		c.Assert("status_404", "POST /resource (папки назначения нет) => HTTP статус код 404", func(t *testing.T) {
-			expectStatusHint(t, ghost, http.StatusNotFound, uploadFieldHint(ghost))
+		c.Soft().Assert("status", "POST /resource (папки назначения нет) => HTTP статус код 201 (папка создаётся неявно)", func(t *testing.T) {
+			applyStatusRule(t, ghost, statusRule{
+				pass:        statusIn(http.StatusCreated),
+				alternative: statusIn(http.StatusNotFound),
+				passText:    "201",
+				note:        "ТЗ не описывает ошибку 404 при загрузке: папка назначения может создаваться неявно",
+			})
 		})
 	})
 }

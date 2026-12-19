@@ -1,7 +1,7 @@
 package cloudfilestorage_test
 
 // Группа download: GET /resource/download?path=... (скачивание файла и папки в виде zip).
-// Число assert'ов: 17 (файл 3, папка 6, пустая папка 2, нет файла 2, нет папки 1, без path 2, файл как папка 1).
+// Число assert'ов: 16 (файл 3, папка 6, пустая папка 2, нет файла 2, нет папки 1, без path 1, файл как папка 1).
 //
 // Содержимое архива сопоставляется по суффиксу пути: тест не предполагает, лежат ли файлы
 // в архиве от корня содержимого или внутри каталога с именем папки.
@@ -81,8 +81,11 @@ func recordZip(r *result) {
 	if err != nil {
 		return
 	}
+	req := firstLine(r.reqDump)
 	collectMu.Lock()
-	collectedZipNames = append(collectedZipNames, zc.names...)
+	for _, name := range zc.names {
+		collectedZipNames = append(collectedZipNames, collectedZipName{req: req, name: name})
+	}
 	collectMu.Unlock()
 }
 
@@ -214,20 +217,18 @@ func downloadGroup(t *testing.T) {
 		c.Assert("status_400", "GET /resource/download без параметра path => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, missingPath, http.StatusBadRequest)
 		})
-		c.Assert("error_body", "GET /resource/download без параметра path => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, missingPath)
-		})
 	})
 
-	// Путь файла со / на конце: ТЗ не описывает.
+	// Путь со / на конце это путь папки: папка скачивается как архив. Для пути файла со / ТЗ ничего не уточняет,
+	// поэтому 200 (архив) и 404 оба считаются нормой.
 	t.Run("file_as_dir", func(t *testing.T) {
 		c := newChecker(t, fileAsDir)
-		c.Soft().Assert("status", "GET /resource/download (путь файла со / на конце) => HTTP статус код 404", func(t *testing.T) {
+		c.Soft().Assert("status", "GET /resource/download (путь файла со / на конце) => HTTP статус код 200 или 404", func(t *testing.T) {
 			applyStatusRule(t, fileAsDir, statusRule{
-				pass:         statusIn(http.StatusNotFound),
-				undetermined: statusEither(statusClass(2), statusClass(4)),
-				passText:     "404",
-				note:         "ТЗ не описывает скачивание по пути файла со / на конце",
+				pass:        statusEither(statusIn(http.StatusOK), statusIn(http.StatusNotFound)),
+				alternative: statusClass(4),
+				passText:    "200 или 404",
+				note:        "ТЗ не описывает скачивание по пути файла со / на конце",
 			})
 		})
 	})

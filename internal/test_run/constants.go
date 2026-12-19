@@ -3,6 +3,6 @@
 package testrun
 
 const (
-	cloudFileStorageTotal = 325
+	cloudFileStorageTotal = 314
 	currencyExchangeTotal = 496
 )

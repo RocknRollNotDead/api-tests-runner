@@ -1,8 +1,8 @@
 package cloudfilestorage_test
 
 // Группа move: POST /resource/move?from=...&to=... (переименование и перемещение).
-// Число assert'ов: 51 (переименование файла 9, перемещение файла 5, переименование папки 8,
-// конфликт файлов 4, конфликт папок 3, префикс dir10 2, нет from 2, нет параметров 4,
+// Число assert'ов: 50 (переименование файла 9, перемещение файла 5, переименование папки 8,
+// конфликт файлов 4, конфликт папок 3, префикс dir10 2, нет from 2, нет параметров 3,
 // папка в себя 2, в несуществующую папку 3, файл в путь со / 2, from равен to 2,
 // папка в путь без / 2, файл и папка с одним именем 3).
 //
@@ -315,9 +315,6 @@ func moveGroup(t *testing.T) {
 		c.Assert("status_400", "POST /resource/move без параметров => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, mvNoParams, http.StatusBadRequest)
 		})
-		c.Assert("error_body", "POST /resource/move без параметров => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, mvNoParams)
-		})
 
 		cFrom := newChecker(t, mvOnlyFrom)
 		cFrom.Assert("only_from_status_400", "POST /resource/move только с from => HTTP статус код 400", func(t *testing.T) {
@@ -412,9 +409,9 @@ func moveGroup(t *testing.T) {
 		c.Soft().Assert("status", "POST /resource/move (from равен to) => HTTP статус код 409", func(t *testing.T) {
 			applyStatusRule(t, mvSamePath, statusRule{
 				pass:        statusIn(http.StatusConflict),
-				alternative: statusIn(http.StatusOK),
+				alternative: statusIn(http.StatusOK, http.StatusBadRequest),
 				passText:    "409",
-				note:        "перемещение на самого себя: 200 тоже допустим",
+				note:        "перемещение на самого себя: 200 и 400 тоже допустим",
 			})
 		})
 

@@ -71,11 +71,32 @@ var (
 	budgetOnce sync.Once
 	budgetEnd  time.Time
 
-	// Всё, что нужно группе leak (утечка деталей хранилища): тела JSON-ответов и имена записей zip.
+	// Всё, что нужно группе leak (утечка деталей хранилища): тела JSON-ответов и имена записей zip
+	// вместе с запросом, на который пришёл ответ (чтобы показать, где именно найдена утечка).
 	collectMu         sync.Mutex
-	collectedBodies   []string
-	collectedZipNames []string
+	collectedBodies   []collectedResponse
+	collectedZipNames []collectedZipName
 )
+
+// collectedResponse это JSON-ответ и первая строка запроса, на который он пришёл.
+type collectedResponse struct {
+	req  string
+	body string
+}
+
+// collectedZipName это имя записи в zip-архиве и первая строка запроса скачивания.
+type collectedZipName struct {
+	req  string
+	name string
+}
+
+// firstLine возвращает первую строку текста (для дампа запроса это «GET /api/... HTTP/1.1»).
+func firstLine(s string) string {
+	if i := strings.Index(s, "\n"); i >= 0 {
+		return s[:i]
+	}
+	return s
+}
 
 func baseURL() string {
 	f := flag.Lookup("base-url") // флаг зарегистрирован в общем пакете tests
@@ -324,7 +345,7 @@ func recordResult(res *result) {
 		return
 	}
 	collectMu.Lock()
-	collectedBodies = append(collectedBodies, string(res.body))
+	collectedBodies = append(collectedBodies, collectedResponse{req: firstLine(res.reqDump), body: string(res.body)})
 	collectMu.Unlock()
 }
 

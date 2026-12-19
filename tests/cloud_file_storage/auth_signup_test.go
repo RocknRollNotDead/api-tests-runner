@@ -1,8 +1,8 @@
 package cloudfilestorage_test
 
 // Группа sign-up: POST /auth/sign-up.
-// Число assert'ов: 26 (успех 6, второй пользователь 1, дубликат 2, регистр username 2, валидация 2x4,
-// битый JSON 2, короткий username 2, гонка 3).
+// Число assert'ов: 25 (успех 6, второй пользователь 1, дубликат 2, регистр username 2, валидация 2x4,
+// битый JSON 1, короткий username 2, гонка 3).
 
 import (
 	"fmt"
@@ -139,22 +139,17 @@ func signUpValidation(t *testing.T) {
 	}
 }
 
-// Битый JSON (синтаксически неверный JSON). ТЗ этот случай не описывает:
-// любой 4xx считаем нормой (400, 415 и т.п.), 5xx не по ТЗ, но не ошибка.
+// Битый JSON (синтаксически неверный JSON): обязателен ответ 4xx, любой 5xx это ошибка.
+// Текст ошибки не проверяется: фронтенд не может отправить битый JSON.
 func signUpInvalidJSON(t *testing.T) {
 	res := newClient().postRaw("/auth/sign-up", "application/json", []byte(`{"username": "abc", `))
 	c := newChecker(t, res)
 
-	c.Soft().Assert("status", "POST /auth/sign-up с синтаксически неверным JSON => HTTP статус код 4xx (по ТЗ не описано)", func(t *testing.T) {
-		applyStatusRule(t, res, statusRule{
-			pass:      statusClass(4),
-			tolerated: statusClass(5),
-			passText:  "400 или другой код 4xx",
-			note:      "ТЗ не описывает битый JSON, но лучше отвечать 400, а не падать с 5xx",
-		})
-	})
-	c.Soft().Assert("error_body", "POST /auth/sign-up с синтаксически неверным JSON => Тело ответа JSON с полем message (если статус 400)", func(t *testing.T) {
-		softErrorBody(t, res, http.StatusBadRequest)
+	c.Assert("status", "POST /auth/sign-up с синтаксически неверным JSON => HTTP статус код 4xx", func(t *testing.T) {
+		res.mustBeOK(t)
+		if res.status/100 != 4 {
+			t.Errorf("Ожидался статус код 4xx, получен %d%s. Невалидный JSON от клиента не должен приводить к ошибке сервера", res.status, statusHint(res))
+		}
 	})
 }
 

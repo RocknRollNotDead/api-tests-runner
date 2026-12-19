@@ -171,12 +171,12 @@ func isolationGroup(t *testing.T) {
 	// Загрузка B в путь папки A: либо 404, либо B создаёт такую папку в своём пространстве имён.
 	t.Run("upload", func(t *testing.T) {
 		c := newChecker(t, bUpload)
-		c.Soft().Assert("status", "POST /resource (пользователь B в путь папки пользователя A) => HTTP статус код 404", func(t *testing.T) {
+		c.Soft().Assert("status", "POST /resource (пользователь B в путь папки пользователя A) => HTTP статус код 201: папка создаётся в пространстве B, у A ничего не появляется", func(t *testing.T) {
 			applyStatusRule(t, bUpload, statusRule{
-				pass:        statusIn(http.StatusNotFound),
-				alternative: statusClass(2),
-				passText:    "404",
-				note:        "загрузка создала такую папку в пространстве имён пользователя B, это допустимо",
+				pass:        statusIn(http.StatusCreated),
+				alternative: statusIn(http.StatusNotFound),
+				passText:    "201",
+				note:        "папка назначения не создаётся неявно: ТЗ это не требует, 404 допустим",
 			})
 		})
 		cA := newChecker(t, aListing)

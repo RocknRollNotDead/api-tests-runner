@@ -1,7 +1,7 @@
 package cloudfilestorage_test
 
 // Группа delete: DELETE /resource?path=... (удаление файла или папки).
-// Число assert'ов: 16 (файл 3, папка 6, нет ресурса 2, без path 2, файл и папка с одним именем 2, корень 1).
+// Число assert'ов: 15 (файл 3, папка 6, нет ресурса 2, без path 1, файл и папка с одним именем 2, корень 1).
 //
 // Удаление корня проверяется на отдельном одноразовом пользователе C, чтобы не стереть данные A и B.
 
@@ -124,9 +124,6 @@ func deleteGroup(t *testing.T) {
 		c := newChecker(t, delNoPath)
 		c.Assert("status_400", "DELETE /resource без параметра path => HTTP статус код 400", func(t *testing.T) {
 			expectStatus(t, delNoPath, http.StatusBadRequest)
-		})
-		c.Assert("error_body", "DELETE /resource без параметра path => Тело ответа JSON с полем message (строка)", func(t *testing.T) {
-			checkErrorBody(t, delNoPath)
 		})
 	})
 
