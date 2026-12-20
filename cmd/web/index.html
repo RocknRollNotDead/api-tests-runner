@@ -18,8 +18,10 @@
     --passed-text: #4ade80;
     --failed-bg: rgba(239, 68, 68, 0.15);
     --failed-text: #f87171;
-    --skipped-bg: rgba(234, 179, 8, 0.15);
-    --skipped-text: #facc15;
+    --skipped-bg: rgba(148, 163, 184, 0.15);
+    --skipped-text: #94a3b8;
+    --softres-bg: rgba(251, 146, 60, 0.16);
+    --softres-text: #fb923c;
     --strict-bg: rgba(168, 85, 247, 0.18);
     --strict-text: #c084fc;
     --soft-bg: rgba(56, 189, 248, 0.15);
@@ -148,7 +150,8 @@
   }
   .test-item.status-FAILED { border-left: 4px solid #ef4444; }
   .test-item.status-PASSED { border-left: 4px solid #22c55e; }
-  .test-item.status-SKIPPED { border-left: 4px solid #eab308; }
+  .test-item.status-SKIPPED { border-left: 4px solid #64748b; }
+  .test-item.status-SOFT { border-left: 4px solid #fb923c; }
 
   .test-header {
     padding: 12px 16px;
@@ -170,8 +173,11 @@
   .badge-PASSED { background: var(--passed-bg); color: var(--passed-text); }
   .badge-FAILED { background: var(--failed-bg); color: var(--failed-text); }
   .badge-SKIPPED { background: var(--skipped-bg); color: var(--skipped-text); }
-  .badge-STRICT { background: var(--strict-bg); color: var(--strict-text); }
-  .badge-SOFT { background: var(--soft-bg); color: var(--soft-text); }
+  .badge-SOFT { background: var(--softres-bg); color: var(--softres-text); }
+  /* Тип проверки (kind) и уточнение (verdict) — отдельные классы, чтобы не путать со статусом */
+  .badge-kind-STRICT { background: var(--strict-bg); color: var(--strict-text); }
+  .badge-kind-SOFT { background: var(--soft-bg); color: var(--soft-text); }
+  .badge-verdict { background: transparent; border: 1px solid var(--border); color: var(--text-muted); font-weight: 600; }
 
   .test-info { flex: 1; min-width: 0; }
   .test-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; font-weight: 600; color: #e2e8f0; }
@@ -196,9 +202,14 @@
     white-space: pre-wrap;
   }
   .output-box.info {
-    background: rgba(234, 179, 8, 0.12);
-    border-color: rgba(234, 179, 8, 0.35);
-    color: #fde047;
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.35);
+    color: #cbd5e1;
+  }
+  .output-box.soft {
+    background: rgba(251, 146, 60, 0.12);
+    border-color: rgba(251, 146, 60, 0.4);
+    color: #fdba74;
   }
   .http-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 900px) { .http-grid { grid-template-columns: 1fr; } }
@@ -265,21 +276,11 @@
 
   <div class="grid-2">
     <div class="panel">
-      <div class="panel-title">1. Подключение и загрузка отчёта (GET)</div>
-      <div class="form-row">
-        <div class="form-group" style="flex: 2;">
-          <label>Base API URL</label>
-          <input type="text" id="apiBaseUrl" value="/api/api-tests-runner">
-        </div>
-        <div class="form-group" style="flex: 1;">
-          <label>Bearer Token</label>
-          <input type="text" id="apiToken" value="11111">
-        </div>
-      </div>
+      <div class="panel-title">1. Загрузка отчёта (GET /tests/{id})</div>
       <div class="form-row">
         <div class="form-group" style="flex: 2;">
           <label>Test Run ID (UUID)</label>
-          <input type="text" id="runIdInput" value="">
+          <input type="text" id="runIdInput" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
         </div>
         <button onclick="fetchTestRun()">Загрузить отчёт</button>
         <button class="secondary" onclick="togglePolling()" id="pollBtn">Автообновление: ВЫКЛ</button>
@@ -314,7 +315,8 @@
     <div class="stat-card"><div class="stat-label">Всего</div><div class="stat-value" id="statTotal">0</div></div>
     <div class="stat-card"><div class="stat-label">Passed</div><div class="stat-value" style="color: var(--passed-text)" id="statPassed">0</div></div>
     <div class="stat-card"><div class="stat-label">Failed</div><div class="stat-value" style="color: var(--failed-text)" id="statFailed">0</div></div>
-    <div class="stat-card"><div class="stat-label">Skipped</div><div class="stat-value" style="color: var(--skipped-text)" id="statSkipped">0</div></div>
+    <div class="stat-card" title="Проверка выполнялась, но ответ отличается от основного: допустимый вариант, не по ТЗ но логично, не определено. Ошибкой не считается"><div class="stat-label">Soft</div><div class="stat-value" style="color: var(--softres-text)" id="statSoft">0</div></div>
+    <div class="stat-card" title="Проверка не выполнялась: она не применима (например, не создан нужный объект) или деплой недоступен"><div class="stat-label">Skipped</div><div class="stat-value" style="color: var(--skipped-text)" id="statSkipped">0</div></div>
   </div>
 
   <div class="panel">
@@ -323,15 +325,16 @@
         <button class="pill active" data-filter="ALL" onclick="setFilter('ALL', this)">Все (<span id="cntAll">0</span>)</button>
         <button class="pill" data-filter="FAILED" onclick="setFilter('FAILED', this)">Failed (<span id="cntFailed">0</span>)</button>
         <button class="pill" data-filter="PASSED" onclick="setFilter('PASSED', this)">Passed (<span id="cntPassed">0</span>)</button>
-        <button class="pill" data-filter="SKIPPED" onclick="setFilter('SKIPPED', this)">Skipped (<span id="cntSkipped">0</span>)</button>
+        <button class="pill" data-filter="SOFT" onclick="setFilter('SOFT', this)" title="Проверка выполнялась, но результат отличается от основного: допустимый вариант, не по ТЗ но логично, не определено">Soft (<span id="cntSoft">0</span>)</button>
+        <button class="pill" data-filter="SKIPPED" onclick="setFilter('SKIPPED', this)" title="Проверка не выполнялась: не применима или деплой недоступен">Skipped (<span id="cntSkipped">0</span>)</button>
         <button class="pill" data-filter="STRICT" onclick="setFilter('STRICT', this)">Только STRICT [С]</button>
       </div>
 
       <div class="sort-search-box">
         <select id="sortSelect" onchange="renderTests()" title="Сортировка тестов">
           <option value="default">Сортировка: По умолчанию (как в отчёте)</option>
-          <option value="status_failed_first">Статус: Сначала FAILED → SKIPPED → PASSED</option>
-          <option value="status_passed_first">Статус: Сначала PASSED → SKIPPED → FAILED</option>
+          <option value="status_failed_first">Статус: Сначала FAILED → SOFT → SKIPPED → PASSED</option>
+          <option value="status_passed_first">Статус: Сначала PASSED → SKIPPED → SOFT → FAILED</option>
           <option value="name_asc">Имя теста: А → Я (A–Z)</option>
           <option value="name_desc">Имя теста: Я → А (Z–A)</option>
           <option value="kind_strict_first">Тип проверки: Сначала STRICT [С] → SOFT [М]</option>
@@ -373,6 +376,11 @@
   </div>
 
 <script>
+  // Адрес API и токен подставляет приложение при отдаче страницы (cmd/frontend.go).
+  // Если страницу открыли напрямую как файл, здесь остаётся null.
+  window.APP_CONFIG = /*__APP_CONFIG__*/ null;
+</script>
+<script>
   let currentReport = [];
   let currentFilter = 'ALL';
   let pollTimer = null;
@@ -389,18 +397,46 @@
   }
 
   function getHeaders() {
-    const token = document.getElementById('apiToken').value.trim();
     return {
-      'Authorization': 'Bearer ' + token,
+      'Authorization': 'Bearer ' + window.APP_CONFIG.token,
       'Content-Type': 'application/json'
     };
   }
 
   function getBaseUrl() {
-    return document.getElementById('apiBaseUrl').value.trim().replace(/\/+$/, '');
+    return window.APP_CONFIG.apiBase.replace(/\/+$/, '');
+  }
+
+  // Без конфигурации от приложения запросы к API невозможны.
+  function hasAppConfig() {
+    if (window.APP_CONFIG && window.APP_CONFIG.apiBase) return true;
+    showToast('Страницу нужно открывать через приложение: адрес API и токен подставляет сервер. Просмотр готового отчёта доступен через «Вставить JSON вручную».', 'error');
+    return false;
+  }
+
+  // Статус для отображения. На бэкенде у «мягких» исходов статус SKIPPED, а уточнение лежит в verdict.
+  //   SOFT    — проверка выполнялась, но ответ отличается от основного (допустимый вариант,
+  //             не по ТЗ но логично, не определено); ошибкой не считается.
+  //   SKIPPED — проверка не выполнялась (не применима, деплой недоступен).
+  const SOFT_VERDICTS = new Set(['ALTERNATIVE', 'TOLERATED', 'UNDETERMINED']);
+  const VERDICT_LABELS = {
+    ALTERNATIVE: 'допустимый вариант',
+    TOLERATED: 'не по ТЗ, но логично',
+    UNDETERMINED: 'не определено',
+    NOT_APPLICABLE: 'не применимо'
+  };
+
+  function resultClass(t) {
+    if (t.status === 'SKIPPED' && SOFT_VERDICTS.has(t.verdict)) return 'SOFT';
+    return t.status;
+  }
+
+  function countBy(items, cls) {
+    return items.filter(t => resultClass(t) === cls).length;
   }
 
   async function fetchTestRun() {
+    if (!hasAppConfig()) return;
     const id = document.getElementById('runIdInput').value.trim();
     if (!id) {
       showToast('Укажите UUID запуска тестов', 'error');
@@ -428,6 +464,7 @@
   }
 
   async function startNewRun() {
+    if (!hasAppConfig()) return;
     const deployUrl = document.getElementById('deployUrlInput').value.trim();
     const projectName = document.getElementById('projectNameInput').value;
     if (!deployUrl) {
@@ -478,7 +515,13 @@
     document.getElementById('statTotal').textContent = data.total ?? 0;
     document.getElementById('statPassed').textContent = data.passed ?? 0;
     document.getElementById('statFailed').textContent = data.failed ?? 0;
-    document.getElementById('statSkipped').textContent = data.skipped ?? 0;
+
+    // Подробный отчёт появляется только после завершения прогона. Пока его нет, делить skipped на
+    // soft и обычные не по чему: показываем счётчик бэкенда целиком, а soft пока неизвестен.
+    const report = data.report || [];
+    const hasReport = report.length > 0;
+    document.getElementById('statSoft').textContent = hasReport ? countBy(report, 'SOFT') : '—';
+    document.getElementById('statSkipped').textContent = hasReport ? countBy(report, 'SKIPPED') : (data.skipped ?? 0);
 
     if (data.deploy_base_url) {
       document.getElementById('deployUrlInput').value = data.deploy_base_url;
@@ -493,9 +536,10 @@
     currentReport = (data.report || []).map((item, idx) => ({ ...item, _origIdx: idx }));
 
     document.getElementById('cntAll').textContent = currentReport.length;
-    document.getElementById('cntFailed').textContent = currentReport.filter(t => t.status === 'FAILED').length;
-    document.getElementById('cntPassed').textContent = currentReport.filter(t => t.status === 'PASSED').length;
-    document.getElementById('cntSkipped').textContent = currentReport.filter(t => t.status === 'SKIPPED').length;
+    document.getElementById('cntFailed').textContent = countBy(currentReport, 'FAILED');
+    document.getElementById('cntPassed').textContent = countBy(currentReport, 'PASSED');
+    document.getElementById('cntSoft').textContent = countBy(currentReport, 'SOFT');
+    document.getElementById('cntSkipped').textContent = countBy(currentReport, 'SKIPPED');
 
     renderTests();
   }
@@ -508,20 +552,20 @@
   }
 
   function sortItems(items, sortMode) {
-    const statusWeightFailedFirst = { FAILED: 0, SKIPPED: 1, PASSED: 2 };
-    const statusWeightPassedFirst = { PASSED: 0, SKIPPED: 1, FAILED: 2 };
+    const statusWeightFailedFirst = { FAILED: 0, SOFT: 1, SKIPPED: 2, PASSED: 3 };
+    const statusWeightPassedFirst = { PASSED: 0, SKIPPED: 1, SOFT: 2, FAILED: 3 };
     const kindWeight = { STRICT: 0, SOFT: 1 };
 
     return [...items].sort((a, b) => {
       switch (sortMode) {
         case 'status_failed_first': {
-          const wa = statusWeightFailedFirst[a.status] ?? 9;
-          const wb = statusWeightFailedFirst[b.status] ?? 9;
+          const wa = statusWeightFailedFirst[resultClass(a)] ?? 9;
+          const wb = statusWeightFailedFirst[resultClass(b)] ?? 9;
           return wa !== wb ? wa - wb : a._origIdx - b._origIdx;
         }
         case 'status_passed_first': {
-          const wa = statusWeightPassedFirst[a.status] ?? 9;
-          const wb = statusWeightPassedFirst[b.status] ?? 9;
+          const wa = statusWeightPassedFirst[resultClass(a)] ?? 9;
+          const wb = statusWeightPassedFirst[resultClass(b)] ?? 9;
           return wa !== wb ? wa - wb : a._origIdx - b._origIdx;
         }
         case 'name_asc':
@@ -576,34 +620,44 @@
   }
 
   function countTree(node) {
-    let passed = 0, failed = 0, skipped = 0, total = 0;
+    let passed = 0, failed = 0, soft = 0, skipped = 0, total = 0;
     node.tests.forEach(t => {
       total++;
-      if (t.status === 'FAILED') failed++;
-      else if (t.status === 'PASSED') passed++;
-      else if (t.status === 'SKIPPED') skipped++;
+      const cls = resultClass(t);
+      if (cls === 'FAILED') failed++;
+      else if (cls === 'PASSED') passed++;
+      else if (cls === 'SOFT') soft++;
+      else if (cls === 'SKIPPED') skipped++;
     });
     for (const child of node.children.values()) {
       const c = countTree(child);
-      passed += c.passed; failed += c.failed; skipped += c.skipped; total += c.total;
+      passed += c.passed; failed += c.failed; soft += c.soft; skipped += c.skipped; total += c.total;
     }
-    node._counts = { passed, failed, skipped, total };
+    node._counts = { passed, failed, soft, skipped, total };
     return node._counts;
   }
 
   function renderTest(t) {
-    const isFailed = t.status === 'FAILED';
-    const kindBadge = t.kind ? `<span class="badge badge-${escapeHtml(t.kind)}">${escapeHtml(t.kind)}</span>` : '';
+    const cls = resultClass(t);
+    const isFailed = cls === 'FAILED';
+    // По умолчанию раскрываем всё, что требует внимания: FAILED и SOFT
+    const needsAttention = isFailed || cls === 'SOFT';
+    const kindBadge = t.kind ? `<span class="badge badge-kind-${escapeHtml(t.kind)}">${escapeHtml(t.kind)}</span>` : '';
+    const verdictBadge = t.verdict && t.status === 'SKIPPED'
+      ? `<span class="badge badge-verdict">${escapeHtml(VERDICT_LABELS[t.verdict] || t.verdict)}</span>`
+      : '';
+    const outputClass = isFailed ? '' : (cls === 'SOFT' ? 'soft' : 'info');
     const outputHtml = t.output
-      ? `<div class="output-box ${isFailed ? '' : 'info'}">${escapeHtml(t.output)}</div>`
+      ? `<div class="output-box ${outputClass}">${escapeHtml(t.output)}</div>`
       : '';
     const displayName = t._leafName || t.name || 'Без имени';
 
     return `
-      <div class="test-item status-${escapeHtml(t.status)} ${isFailed ? 'open' : ''}">
+      <div class="test-item status-${cls} ${needsAttention ? 'open' : ''}">
         <div class="test-header" onclick="this.parentElement.classList.toggle('open')">
-          <span class="badge badge-${escapeHtml(t.status)}">${escapeHtml(t.status)}</span>
+          <span class="badge badge-${cls}">${cls}</span>
           ${kindBadge}
+          ${verdictBadge}
           <div class="test-info">
             <div class="test-name">${escapeHtml(displayName)}</div>
             <div class="test-desc">${escapeHtml(t.description)}</div>
@@ -637,14 +691,14 @@
     childNames.forEach(name => {
       const child = node.children.get(name);
       const c = child._counts;
-      // Группу раскрываем, если внутри есть ошибки
-      const isOpen = c.failed > 0;
+      // Группу раскрываем, если внутри есть FAILED или SOFT
+      const isOpen = c.failed > 0 || c.soft > 0;
       parts.push(`
         <section class="test-group ${isOpen ? 'open' : ''}">
           <div class="test-group-header" onclick="this.parentElement.classList.toggle('open')">
             <span class="test-group-arrow">▶</span>
             <span class="test-group-title">${escapeHtml(name)}</span>
-            <span class="test-group-meta">${c.total} тестов · ✓ ${c.passed} · ✕ ${c.failed} · ⊘ ${c.skipped}</span>
+            <span class="test-group-meta">${c.total} тестов · ✓ ${c.passed} · ✕ ${c.failed} · ◐ ${c.soft} · ⊘ ${c.skipped}</span>
           </div>
           <div class="test-group-items">
             ${renderNode(child, depth + 1)}
@@ -668,7 +722,7 @@
       if (currentFilter === 'STRICT') {
         if (t.kind !== 'STRICT') return false;
       } else if (currentFilter !== 'ALL') {
-        if (t.status !== currentFilter) return false;
+        if (resultClass(t) !== currentFilter) return false;
       }
       if (query) {
         const hay = `${t.name || ''} ${t.description || ''} ${t.output || ''}`.toLowerCase();
@@ -742,7 +796,8 @@
   });
 
   window.addEventListener('DOMContentLoaded', () => {
-    fetchTestRun();
+    // Поле Test Run ID при открытии пустое, поэтому отчёт сам не грузится: ждём, пока вставят UUID.
+    hasAppConfig();
   });
 </script>
 </body>
