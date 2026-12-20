@@ -84,12 +84,11 @@ func errorsGetMalformedUUID(t *testing.T) {
 	res := api.get("/matches/not-a-uuid", nil)
 	c := newChecker(t, res)
 
-	c.Soft().Assert("status", "GET /matches/not-a-uuid => HTTP статус код 404", func(t *testing.T) {
+	c.Soft().Assert("status", "GET /matches/not-a-uuid => HTTP статус код 400", func(t *testing.T) {
 		applyStatusRule(t, res, statusRule{
-			pass:        statusIn(http.StatusNotFound),
-			alternative: statusIn(http.StatusBadRequest),
-			passText:    "404",
-			note:        "ТЗ не задаёт код для uuid неправильного формата: 400 тоже логичен, а вот 5xx ошибка",
+			pass:     statusIn(http.StatusBadRequest),
+			passText: "400",
+			note:     "ТЗ не задаёт код для uuid неправильного формата: 404 тоже логичен, а вот 5xx ошибка",
 		})
 	})
 }
