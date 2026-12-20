@@ -15,7 +15,7 @@ import (
 	"gotest.tools/gotestsum/testjson"
 )
 
-// Имена дополнительных атрибутов результата. Их выставляет набор тестов CLOUD_FILE_STORAGE:
+// Имена дополнительных атрибутов результата. Их выставляют наборы тестов CLOUD_FILE_STORAGE и TENNIS_SCOREBOARD:
 // kind = STRICT или SOFT, verdict = ALTERNATIVE, TOLERATED, UNDETERMINED или NOT_APPLICABLE.
 // У набора CURRENCY_EXCHANGE таких атрибутов нет, поэтому поля в его отчёте пустые и в JSON не попадают.
 const (
@@ -40,7 +40,7 @@ type progressHandler struct {
 }
 
 func init() {
-	projects := []TestRunProjectName{ProjectNameCurrencyExchange, ProjectNameCloudFileStorage}
+	projects := []TestRunProjectName{ProjectNameCurrencyExchange, ProjectNameCloudFileStorage, ProjectNameTennisScoreboard}
 
 	for _, project := range projects {
 		suite, err := newTestSuite(project, "")
@@ -93,6 +93,15 @@ func newTestSuite(project TestRunProjectName, deployBaseURL string) (*Suite, err
 		// Только для локальной отладки: разрешает тестировать приложение на localhost и в локальной сети.
 		// В проде переменная не задана, и тесты не ходят на приватные адреса (защита от SSRF).
 		if os.Getenv("CLOUD_FILE_STORAGE_ALLOW_PRIVATE") == "true" {
+			suite.extraArgs = []string{"-allow-private=true"}
+		}
+	case ProjectNameTennisScoreboard:
+		suite.pkgName = "tennis_scoreboard"
+		suite.testBin = "tennisscoreboard.test"
+		progressHandler.progress.Total = tennisScoreboardTotal
+		// Только для локальной отладки: разрешает тестировать приложение на localhost и в локальной сети.
+		// В проде переменная не задана, и тесты не ходят на приватные адреса (защита от SSRF).
+		if os.Getenv("TENNIS_SCOREBOARD_ALLOW_PRIVATE") == "true" {
 			suite.extraArgs = []string{"-allow-private=true"}
 		}
 	default:
