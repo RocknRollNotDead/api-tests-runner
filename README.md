@@ -5,8 +5,9 @@ REST-сервис, который принимает URL деплоя и наз�
 
 ## Локальный запуск
 
-```sh
-git clone -b create-tests-for/cloud-file-storage https://github.com/RocknRollNotDead/api-tests-runner.git
+Вставить в Powershell
+```shell
+git clone https://github.com/RocknRollNotDead/api-tests-runner.git
 cd api-tests-runner
 cp .example.env .dev.env
 docker compose up -d --build
