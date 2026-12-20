@@ -5,4 +5,5 @@ package testrun
 const (
 	cloudFileStorageTotal = 314
 	currencyExchangeTotal = 496
+	tennisScoreboardTotal = 65
 )
