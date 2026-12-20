@@ -53,6 +53,8 @@ type TestResult struct {
 	Status      TestResultStatus `json:"status"`
 	Output      string           `json:"output"`
 	Description string           `json:"description"`
+	Kind        string           `json:"kind,omitempty"`    // STRICT или SOFT (только CLOUD_FILE_STORAGE)
+	Verdict     string           `json:"verdict,omitempty"` // уточнение для SKIPPED (только CLOUD_FILE_STORAGE)
 	Time        int64            `json:"time"`
 	Elapsed     int64            `json:"elapsed"`
 	Request     string           `json:"request"`
