@@ -17,6 +17,8 @@ import (
 
 var constantOfPkg = map[string]string{
 	"currencyexchange_test": "currencyExchangeTotal",
+	"cloudfilestorage_test": "cloudFileStorageTotal",
+	"tennisscoreboard_test": "tennisScoreboardTotal",
 }
 var extraTests = map[string]int{
 	"currencyExchangeTotal": 1, // deploy reachable check

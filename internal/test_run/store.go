@@ -21,6 +21,7 @@ func NewStore(connPool *pgxpool.Pool) *Store {
 }
 
 func (s *Store) Create(ctx context.Context, input CreateInput) (TestRun, error) {
+
 	id := uuid.New()
 	createdAt := time.Now().Unix()
 	status := StatusPending

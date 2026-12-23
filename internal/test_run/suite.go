@@ -15,10 +15,19 @@ import (
 	"gotest.tools/gotestsum/testjson"
 )
 
+// Имена дополнительных атрибутов результата. Их выставляют наборы тестов CLOUD_FILE_STORAGE и TENNIS_SCOREBOARD:
+// kind = STRICT или SOFT, verdict = ALTERNATIVE, TOLERATED, UNDETERMINED или NOT_APPLICABLE.
+// У набора CURRENCY_EXCHANGE таких атрибутов нет, поэтому поля в его отчёте пустые и в JSON не попадают.
+const (
+	kindAttr    = "kind"
+	verdictAttr = "verdict"
+)
+
 type Suite struct {
 	baseURL         string
 	testBin         string
 	pkgName         string
+	extraArgs       []string // дополнительные аргументы тестового бинарника
 	progressHandler *progressHandler
 }
 
@@ -31,7 +40,7 @@ type progressHandler struct {
 }
 
 func init() {
-	projects := []TestRunProjectName{ProjectNameCurrencyExchange}
+	projects := []TestRunProjectName{ProjectNameCurrencyExchange, ProjectNameCloudFileStorage, ProjectNameTennisScoreboard}
 
 	for _, project := range projects {
 		suite, err := newTestSuite(project, "")
@@ -77,6 +86,24 @@ func newTestSuite(project TestRunProjectName, deployBaseURL string) (*Suite, err
 		suite.pkgName = "currency_exchange"
 		suite.testBin = "currencyexchange.test"
 		progressHandler.progress.Total = currencyExchangeTotal
+	case ProjectNameCloudFileStorage:
+		suite.pkgName = "cloud_file_storage"
+		suite.testBin = "cloudfilestorage.test"
+		progressHandler.progress.Total = cloudFileStorageTotal
+		// Только для локальной отладки: разрешает тестировать приложение на localhost и в локальной сети.
+		// В проде переменная не задана, и тесты не ходят на приватные адреса (защита от SSRF).
+		if os.Getenv("CLOUD_FILE_STORAGE_ALLOW_PRIVATE") == "true" {
+			suite.extraArgs = []string{"-allow-private=true"}
+		}
+	case ProjectNameTennisScoreboard:
+		suite.pkgName = "tennis_scoreboard"
+		suite.testBin = "tennisscoreboard.test"
+		progressHandler.progress.Total = tennisScoreboardTotal
+		// Только для локальной отладки: разрешает тестировать приложение на localhost и в локальной сети.
+		// В проде переменная не задана, и тесты не ходят на приватные адреса (защита от SSRF).
+		if os.Getenv("TENNIS_SCOREBOARD_ALLOW_PRIVATE") == "true" {
+			suite.extraArgs = []string{"-allow-private=true"}
+		}
 	default:
 		return nil, fmt.Errorf("unknown project name %q: %w", project, ErrInvalidField)
 	}
@@ -121,6 +148,8 @@ func (s *Suite) run(ctx context.Context, runOpts runOpts) ([]TestResult, error) 
 				Status:      status,
 				Output:      cleanOutput(pkg.OutputLines(tc)),
 				Description: tc.Attributes[tests.TestDescriptionAttr],
+				Kind:        tc.Attributes[kindAttr],
+				Verdict:     tc.Attributes[verdictAttr],
 				Time:        tc.Time.Unix(),
 				Elapsed:     tc.Elapsed.Milliseconds(),
 				Request:     extractRequest(pkg.OutputLines(tc)),
@@ -138,13 +167,13 @@ func (s *Suite) run(ctx context.Context, runOpts runOpts) ([]TestResult, error) 
 }
 
 func (s *Suite) runTestBin(ctx context.Context, opts runOpts) (io.ReadCloser, func() error, error) {
-	testCmd := exec.CommandContext(
-		ctx,
-		fmt.Sprintf("./%s", s.testBin),
+	args := []string{
 		fmt.Sprintf("-base-url=%s", s.baseURL),
 		fmt.Sprintf("-dry-run=%t", opts.IsDryRun),
 		"-test.v=test2json",
-	)
+	}
+	args = append(args, s.extraArgs...)
+	testCmd := exec.CommandContext(ctx, fmt.Sprintf("./%s", s.testBin), args...)
 	jsonCmd := exec.CommandContext(ctx, "go", "tool", "test2json", "-t", "-p", s.pkgName)
 
 	var stderr bytes.Buffer
