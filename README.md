@@ -5,6 +5,11 @@ REST-сервис, который принимает URL деплоя и наз�
 
 ## Локальный запуск
 
+Скачать и запустить **exe** из Releases
+
+
+или
+
 Вставить в Powershell
 ```shell
 git clone https://github.com/RocknRollNotDead/api-tests-runner.git
@@ -14,6 +19,7 @@ docker compose up -d --build
 ```
 
 Фронтенд будет доступен по http://localhost:8080
+
 
 
 Альтернативный вариант:
