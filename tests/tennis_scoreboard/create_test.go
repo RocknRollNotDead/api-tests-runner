@@ -18,7 +18,7 @@ func createGroup(t *testing.T) {
 }
 
 func createSuccess(t *testing.T) {
-	res := api.postJSON("/matches", createBody{FirstPlayerName: newPlayerName(), SecondPlayerName: newPlayerName()})
+	res := api.postJSON("/matches.html", createBody{FirstPlayerName: newPlayerName(), SecondPlayerName: newPlayerName()})
 	c := newChecker(t, res)
 
 	c.Assert("status_201", "POST /matches => HTTP статус код 201", func(t *testing.T) {
@@ -46,7 +46,7 @@ func createSuccess(t *testing.T) {
 // Имена игроков не могут совпадать: пример ошибки из ТЗ.
 func createSameNames(t *testing.T) {
 	name := newPlayerName()
-	res := api.postJSON("/matches", createBody{FirstPlayerName: name, SecondPlayerName: name})
+	res := api.postJSON("/matches.html", createBody{FirstPlayerName: name, SecondPlayerName: name})
 	c := newChecker(t, res)
 
 	c.Assert("status_400", "POST /matches с одинаковыми именами игроков => HTTP статус код 400", func(t *testing.T) {
@@ -73,7 +73,7 @@ func createValidation(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			res := api.postRaw("/matches", "application/json", []byte(tc.body))
+			res := api.postRaw("/matches.html", "application/json", []byte(tc.body))
 			c := newChecker(t, res)
 
 			c.Assert("status_400", "POST /matches ("+tc.name+") => HTTP статус код 400", func(t *testing.T) {
@@ -87,7 +87,7 @@ func createValidation(t *testing.T) {
 // Главное, чтобы приложение не упало с 500 на ограничении длины колонки в БД.
 func createTooLongName(t *testing.T) {
 	long := strings.Repeat("A", 1000)
-	res := api.postJSON("/matches", createBody{FirstPlayerName: long, SecondPlayerName: newPlayerName()})
+	res := api.postJSON("/matches.html", createBody{FirstPlayerName: long, SecondPlayerName: newPlayerName()})
 	c := newChecker(t, res)
 
 	c.Soft().Assert("status", "POST /matches с именем игрока из 1000 символов => HTTP статус код 400", func(t *testing.T) {
@@ -104,7 +104,7 @@ func createTooLongName(t *testing.T) {
 // Битый JSON: обязателен ответ 4xx, любой 5xx это ошибка.
 // Текст ошибки не проверяется: фронтенд не может отправить битый JSON.
 func createInvalidJSON(t *testing.T) {
-	res := api.postRaw("/matches", "application/json", []byte(`{"firstPlayerName": "abc", `))
+	res := api.postRaw("/matches.html", "application/json", []byte(`{"firstPlayerName": "abc", `))
 	c := newChecker(t, res)
 
 	c.Assert("status", "POST /matches с синтаксически неверным JSON => HTTP статус код 4xx", func(t *testing.T) {
